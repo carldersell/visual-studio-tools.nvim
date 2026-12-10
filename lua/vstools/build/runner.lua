@@ -47,9 +47,6 @@ function M.build_startup_project(opts)
   end
 
   if opts.env == nil then
-    if opts.clean_env == nil then
-      opts.clean_env = config.clean_env
-    end
     opts.env = env_editor.build_effective_env(get_state_env(project, "build"), opts)
     opts.clean_env = true
   end
@@ -83,9 +80,6 @@ function M.clean_startup_project(opts)
   end
 
   if opts.env == nil then
-    if opts.clean_env == nil then
-      opts.clean_env = config.clean_env
-    end
     opts.env = env_editor.build_effective_env(get_state_env(project, "build"), opts)
     opts.clean_env = true
   end
@@ -157,9 +151,6 @@ function M.run_startup_project(opts)
   for word in string.gmatch(args, "%S+") do table.insert(cmd, word) end
 
   if opts.env == nil then
-    if opts.clean_env == nil then
-      opts.clean_env = config.clean_env
-    end
     opts.env = env_editor.build_effective_env(get_state_env(project, "run"), opts)
     opts.clean_env = true
   end
@@ -189,9 +180,6 @@ function M.build_and_run(opts)
   end
 
   if opts.env == nil then
-    if opts.clean_env == nil then
-      opts.clean_env = config.clean_env
-    end
     opts.env = env_editor.build_effective_env(get_state_env(project, "build"), opts)
     opts.clean_env = true
   end

@@ -1,12 +1,40 @@
 -- lua/vstools/env.lua
+local config = require("vstools.config")
 local utils  = require("vstools.startup.utils")
 local state  = require("vstools.startup.state")
 
 local M = {}
 
+------------------------------------------------------------
+-- Helpers
+------------------------------------------------------------
+
 local valid_variable_characters = "[A-Za-z_][A-Za-z0-9_]"
 local function valid_name(name)
   return name and name:match(string.format("^%s*$", valid_variable_characters))
+end
+
+local function find_key(env, key_str, capitalize)
+  if capitalize == nil then
+    capitalize = false
+  else
+    key_str:upper()
+  end
+
+  -- Extract key_str 
+  for _, pair in ipairs(env or {}) do
+    local name = pair[1]
+
+    if utils.is_windows() and capitalize then
+      name = name:upper()
+    end
+
+    if name == key_str then
+      return pair[2]
+    end
+  end
+
+  return nil
 end
 
 -- Parse text like:
@@ -164,8 +192,18 @@ end
 function M.build_effective_env(user_env, opts)
   opts = opts or {}
 
+  -- Check if we should use a clean environment
+  if opts.clean_env == nil then
+    local tmp_clean_env = find_key(user_env, "VST_CLEAN_ENV", true)
+    if tmp_clean_env ~= nil then
+      opts.clean_env = tmp_clean_env:lower() == "true"
+    else
+      opts.clean_env = config.clean_env
+    end
+  end
+
   local old_environment = vim.fn.environ()
-  local base_env = opts.clear_env and {} or old_environment
+  local base_env = opts.clean_env and {} or old_environment
 
   local result = vim.tbl_extend("force", {}, base_env)
 
