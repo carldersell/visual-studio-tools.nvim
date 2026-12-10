@@ -28,9 +28,14 @@ function M.find_vcxproj_projects(sln_path)
         return projects
     end
 
-    -- Pattern to match project lines in .sln file
-    -- Example: Project("{GUID}") = "ProjectName", "RelativePath\ProjectName.vcxproj", "{GUID}"
-    local pattern = [[Project%([^%)]+%)%s*=%s*"[^"]+"%s*,%s*"([^"]+)"]]
+    local pattern
+    if sln_path:lower():match("%.slnx$") then
+      pattern = [[<Project.-Path="([^"]+%.vcxproj)"]]
+    else
+      -- Pattern to match project lines in .sln file
+      -- Example: Project("{GUID}") = "ProjectName", "RelativePath\ProjectName.vcxproj", "{GUID}"
+      pattern = [[Project%([^%)]+%)%s*=%s*"[^"]+"%s*,%s*"([^"]+)"]]
+    end
 
     for line in file:lines() do
         local rel_path = line:match(pattern)
@@ -49,11 +54,12 @@ function M.find_vcxproj_projects(sln_path)
   return projects
 end
 
--- search parent directories for .sln
+-- search parent directories for .sln or .slnx files
 function M.find_solution(start_dir)
   local dir = start_dir or vim.fn.getcwd()
   while dir ~= "" and dir ~= "/" do
     local files = vim.fn.globpath(dir, "*.sln", false, true)
+    vim.list_extend(files, vim.fn.globpath(dir, "*.slnx", false, true))
     if #files > 0 then
       return files[1]:gsub('\\', '/')
     end
