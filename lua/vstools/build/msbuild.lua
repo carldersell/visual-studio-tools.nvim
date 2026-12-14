@@ -1,3 +1,66 @@
+local function get_msbuild_target(project_path, solution_path)
+    local function normalize(path)
+        return path:gsub("\\", "/"):lower()
+    end
+
+    local solution_dir = vim.fn.fnamemodify(solution_path, ":h")
+    local target_path = normalize(vim.fn.fnamemodify(project_path, ":p"))
+
+    local lines = vim.fn.readfile(solution_path)
+    local projects = {}
+    local parents = {}
+    local target_guid = nil
+    local in_nested = false
+
+    for _, line in ipairs(lines) do
+        -- Parse project definitions
+        local name, path, guid = line:match(
+            '^Project%("[^"]+"%) = "([^"]+)", "([^"]+)", "({[^}]+})"'
+        )
+
+        if name then
+            guid = guid:upper()
+            projects[guid] = name
+
+            local full_path = normalize(
+                vim.fn.fnamemodify(solution_dir .. "/" .. path, ":p")
+            )
+
+            if full_path == target_path then
+                target_guid = guid
+            end
+        end
+
+        -- Parse solution folder hierarchy
+        if line:find("GlobalSection%(NestedProjects%)") then
+            in_nested = true
+        elseif in_nested and line:find("EndGlobalSection") then
+            in_nested = false
+        elseif in_nested then
+            local child, parent = line:match("({[^}]+})%s*=%s*({[^}]+})")
+
+            if child then
+                parents[child:upper()] = parent:upper()
+            end
+        end
+    end
+
+    if not target_guid then
+        return nil, "Project not found in solution: " .. project_path
+    end
+
+    -- Reconstruct solution folder hierarchy
+    local parts = {}
+    local guid = target_guid
+
+    while guid do
+        table.insert(parts, 1, projects[guid])
+        guid = parents[guid]
+    end
+
+    return table.concat(parts, "\\")
+end
+
 local M = {}
 
 local config = require("vstools.config")
@@ -20,7 +83,7 @@ function M.build_project_cmd_list(project_path, config_name)
   local msbuild = config.msbuild_path
   local conf = get_config_name(config_name)
 
-  local target = vim.fn.fnamemodify(project_path, ":t:r") -- project name w/o extension
+  local target = get_msbuild_target(project_path, sln)
 
   local cmdlist = {
         msbuild,
@@ -90,7 +153,7 @@ function M.clean_project_cmd_list(project_path, config_name)
   local msbuild = config.msbuild_path
   local conf = get_config_name(config_name)
 
-  local target = vim.fn.fnamemodify(project_path, ":t:r") -- project name w/o extension
+  local target = get_msbuild_target(project_path, sln)
 
   local cmdlist = {
         msbuild,
