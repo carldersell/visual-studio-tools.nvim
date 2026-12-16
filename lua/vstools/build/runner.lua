@@ -134,10 +134,7 @@ function M.run_startup_project(opts)
 
   local exe = find_built(project, conf, ".exe")
   if not exe then
-    local dll = find_built(project, conf, ".dll")
-    if not dll then
-      vim.notify("Executable not found. Have you built the project?", vim.log.levels.ERROR)
-    end
+    vim.notify("Executable not found. Have you built the project?", vim.log.levels.ERROR)
     return
   end
 
@@ -179,7 +176,8 @@ function M.build_and_run(opts)
     return
   end
 
-  if opts.env == nil then
+  local env_provided = opts.env ~= nil
+  if not env_provided then
     opts.env = env_editor.build_effective_env(get_state_env(project, "build"), opts)
     opts.clean_env = true
   end
@@ -190,7 +188,10 @@ function M.build_and_run(opts)
         opts.clear_buffer = true
         opts.keep_open = false
         opts.focus = false
-        opts.env = nil
+        if not env_provided then
+          opts.env = nil
+          opts.clean_env = false
+        end
         M.run_startup_project(opts)
       else
         vim.notify("Build failed, not running executable.", vim.log.levels.ERROR)
